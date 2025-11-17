@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Improved Multi Thumbnail Generator</title>
+<style>
+body{font-family:Arial;background:#0d0d0d;color:#fff;text-align:center;padding:20px}
+.box{max-width:900px;margin:auto;background:#111;padding:20px;border-radius:10px}
+input,select,button{padding:12px;margin:10px;width:90%;max-width:350px;border-radius:6px;border:none;font-size:16px}
+button{background:#ff7a00;color:#fff;font-weight:bold;cursor:pointer}
+.thumbGrid{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:20px}
+canvas{width:100%;border-radius:10px;background:#000}
+.downloadBtn{margin-top:10px;display:block;padding:8px 16px;background:#00c851;color:#fff;border:none;border-radius:6px;cursor:pointer}
+</style>
+</head>
+<body>
+<div class="box">
+<h2>🔥 Improved Multi Thumbnail Generator</h2>
+<input type="file" id="upload" accept="video/*">
+<input type="text" id="thumbText" placeholder="Enter Thumbnail Text (Optional)">
+<select id="sizeSelector">
+  <option value="1280x720">1280×720 (YouTube)</option>
+  <option value="1920x1080">1920×1080 (Full HD)</option>
+  <option value="1080x1080">1080×1080 (Square)</option>
+  <option value="720x1280">720×1280 (Vertical)</option>
+  <option value="1080x1920">1080×1920 (YouTube Shorts)</option>
+</select>
+<button onclick="generateAll()">Generate 4 Thumbnails</button>
+<div class="thumbGrid">
+  <div><canvas id="c1"></canvas><button class="downloadBtn" onclick="downloadSingle(1)">Download</button></div>
+  <div><canvas id="c2"></canvas><button class="downloadBtn" onclick="downloadSingle(2)">Download</button></div>
+  <div><canvas id="c3"></canvas><button class="downloadBtn" onclick="downloadSingle(3)">Download</button></div>
+  <div><canvas id="c4"></canvas><button class="downloadBtn" onclick="downloadSingle(4)">Download</button></div>
+</div>
+</div>
+<script>
+const times = [0.2,0.5,0.8,1.2]; // different timestamps in seconds
+function generateAll(){
+  const file = document.getElementById("upload").files[0];
+  if(!file){ alert("Upload a video first!"); return; }
+  const video = document.createElement("video");
+  video.src = URL.createObjectURL(file);
+  video.muted = true;
+  video.playsInline = true;
+  video.crossOrigin = "anonymous";
+  video.addEventListener('loadedmetadata',()=>{
+    captureFrame(video,0);
+  });
+}
+
+function captureFrame(video,index){
+  if(index>=times.length) return;
+  let t = times[index];
+  if(t>video.duration) t = video.duration*0.5;
+  video.currentTime = t;
+  video.addEventListener('seeked', function handler(){
+    drawFrame(video,index+1);
+    video.removeEventListener('seeked',handler);
+    captureFrame(video,index+1);
+  });
+}
+
+function drawFrame(video,num){
+  const size = document.getElementById("sizeSelector").value.split("x");
+  const W = parseInt(size[0]);
+  const H = parseInt(size[1]);
+  const canvas = document.getElementById("c"+num);
+  const ctx = canvas.getContext("2d");
+  canvas.width = W;
+  canvas.height = H;
+  ctx.filter = "brightness(1.15) contrast(1.25) saturate(1.3)";
+  ctx.drawImage(video,0,0,W,H);
+  const text = document.getElementById("thumbText").value.trim();
+  if(text){
+    const gradient = ctx.createLinearGradient(0,0,W,0);
+    gradient.addColorStop(0,"#ffa600");
+    gradient.addColorStop(0.5,"#ff8000");
+    gradient.addColorStop(1,"#ff6600");
+    ctx.font = "bold 70px Impact";
+    ctx.fillStyle = gradient;
+    ctx.strokeStyle = "Black";
+    ctx.lineWidth = 5;
+    ctx.textAlign = "center";
+    ctx.fillText(text,W/2,H-80);
+    ctx.strokeText(text,W/2,H-80);
+  }
+}
+
+function downloadSingle(num){
+  const canvas = document.getElementById("c"+num);
+  const link = document.createElement("a");
+  link.download = `thumbnail_${num}.png`;
+  link.href = canvas.toDataURL();
+  link.click();
+}
+</script>
+</body>
+</html>
